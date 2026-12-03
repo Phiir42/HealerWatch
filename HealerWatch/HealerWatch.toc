@@ -2,8 +2,8 @@
 ## Title: HealerWatch
 ## Notes: Shows your healer's mana and distance. Red stop sign when they are low or far away, green check when you are good to go.
 ## Author: Phiir42
-## Version: 1.0.0
+## Version: 1.0.1
 ## SavedVariables: HealerWatchDB
-## IconTexture: Interface\AddOns\HealerWatch\check
+## IconTexture: InterfaceAddOnsHealerWatchogo
 
 HealerWatch.lua

@@ -1,4 +1,5 @@
 HealerWatch.zip
 dist/
+.logo-*/
 __pycache__/
 *.pyc

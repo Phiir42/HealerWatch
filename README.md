@@ -1,3 +1,5 @@
+<p align="center"><img src=".github/icon.png" width="128" alt="HealerWatch icon"></p>
+
 # HealerWatch
 
 A small WoW Forever addon for tanks and anyone else who pulls. It shows your healer's mana and distance, and tells you at a glance whether to keep going:
@@ -48,3 +50,5 @@ In a raid it watches the first healer it finds.
 Set `## Version` in `HealerWatch/HealerWatch.toc`, add a matching `## x.y.z` section to `CHANGELOG.md`, then push a tag such as `v1.0.1`. The release workflow builds the zip and `release.json` that WowUp reads.
 
 `python tools/build.py --install` copies the addon into the local WoW Forever AddOns folder.
+
+The icon is drawn in `tools/logo.svg`. `python tools/make_logo.py` rebuilds the README image, the social preview and the in-game `logo.tga` from it (needs Pillow, and Edge or Chrome).
