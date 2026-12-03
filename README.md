@@ -1,0 +1,50 @@
+# HealerWatch
+
+A small WoW Forever addon for tanks and anyone else who pulls. It shows your healer's mana and distance, and tells you at a glance whether to keep going:
+
+- **Red stop sign** when the healer is low on mana, too far away, dead or offline.
+- **Green check** when mana and range are both fine, with a flash and a sound when it turns green.
+
+After the healer drops below the low mark (30% by default), the sign stays red until they have drunk back up to the ready mark (80% by default).
+
+## Install
+
+With [WowUp](https://wowup.io): select your WoW Forever installation, choose **Get Addons**, then **Install from URL**, and paste this repository's address.
+
+By hand: download the zip from the latest release and extract the `HealerWatch` folder into `_forever_\Interface\AddOns`.
+
+## Finding the healer
+
+1. The player you picked: target them and type `/hw set` (`/hw clear` to undo).
+2. Whoever has the Healer group role.
+3. If nobody has a role, the only group member who is a priest, druid, shaman or paladin.
+
+## Commands
+
+| Command | What it does |
+| --- | --- |
+| `/hw` | List the commands and current settings |
+| `/hw test` | Preview red, then green |
+| `/hw set`, `/hw clear` | Watch your current target, or go back to automatic |
+| `/hw low 30` | Mana % below which the stop sign shows |
+| `/hw ready 80` | Mana % the healer must get back to before it turns green |
+| `/hw range 40` | Yards that count as far |
+| `/hw scale 1.5` | Size |
+| `/hw lock`, `/hw unlock` | Lock in place (clicks pass through) or allow dragging |
+| `/hw sound` | Toggle the sound |
+| `/hw reset` | Back to defaults |
+
+## Limits
+
+In combat inside instances the game hides other players' exact mana and range from addons. The sign still switches between red and green there, but:
+
+- distance shows as "In range" or "TOO FAR" (about 40 yards) instead of exact yards, and `/hw range` has no effect;
+- the flash, the sound and the wait-until-ready rule only work while the game lets the addon read the numbers.
+
+In a raid it watches the first healer it finds.
+
+## Releasing
+
+Set `## Version` in `HealerWatch/HealerWatch.toc`, add a matching `## x.y.z` section to `CHANGELOG.md`, then push a tag such as `v1.0.1`. The release workflow builds the zip and `release.json` that WowUp reads.
+
+`python tools/build.py --install` copies the addon into the local WoW Forever AddOns folder.
