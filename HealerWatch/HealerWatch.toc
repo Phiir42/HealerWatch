@@ -4,6 +4,6 @@
 ## Author: Phiir42
 ## Version: 1.0.1
 ## SavedVariables: HealerWatchDB
-## IconTexture: InterfaceAddOnsHealerWatchogo
+## IconTexture: Interface\AddOns\HealerWatch\logo
 
 HealerWatch.lua
