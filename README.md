@@ -51,4 +51,6 @@ Set `## Version` in `HealerWatch/HealerWatch.toc`, add a matching `## x.y.z` sec
 
 `python tools/build.py --install` copies the addon into the local WoW Forever AddOns folder.
 
+`python tools/make_signs.py` redraws the stop and check signs (needs Pillow).
+
 The icon is drawn in `tools/logo.svg`. `python tools/make_logo.py` rebuilds the README image, the social preview and the in-game `logo.tga` from it (needs Pillow, and Edge or Chrome).

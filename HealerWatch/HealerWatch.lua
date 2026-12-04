@@ -78,12 +78,7 @@ local function MakeStop(parent)
     fr:SetAllPoints(iconArea)
     local t = fr:CreateTexture(nil, "ARTWORK")
     t:SetAllPoints()
-    t:SetTexture(TEX .. "stop")
-    local s = fr:CreateFontString(nil, "OVERLAY")
-    s:SetFont(STANDARD_TEXT_FONT, 16, "OUTLINE")
-    s:SetPoint("CENTER", 0, 0)
-    s:SetText("STOP")
-    s:SetTextColor(1, 1, 1)
+    t:SetTexture(TEX .. "stop")  -- the word STOP is drawn into the texture
     return fr
 end
 

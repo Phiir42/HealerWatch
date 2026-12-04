@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.2
+
+- The word STOP sits in the middle of the stop sign. It is now part of the sign's picture instead of game text laid over it, so it no longer shifts with the game's font. The check mark is centred on the green sign the same way.
+
 ## 1.0.1
 
 - HealerWatch has its own icon in the addon list: a mana drop with a healer's cross.
