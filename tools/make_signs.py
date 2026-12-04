@@ -59,15 +59,27 @@ def check():
     d.ellipse([W * 0.03, W * 0.03, W * 0.97, W * 0.97], fill=(0, 50, 10, 255))
     d.ellipse([W * 0.05, W * 0.05, W * 0.95, W * 0.95], fill=(255, 255, 255, 255))
     d.ellipse([W * 0.10, W * 0.10, W * 0.90, W * 0.90], fill=(34, 177, 60, 255))
-    # the check mark, placed so its ink is centred on the disc
-    pts = [(0.27, 0.52), (0.44, 0.69), (0.74, 0.33)]
-    dx = 0.5 - (min(p[0] for p in pts) + max(p[0] for p in pts)) / 2
-    dy = 0.5 - (min(p[1] for p in pts) + max(p[1] for p in pts)) / 2
-    pts = [((x + dx) * W, (y + dy) * W) for x, y in pts]
+    # the check mark, drawn on its own layer and then placed so that its centre
+    # of weight is the centre of the disc. Centring its outline box instead
+    # leaves it looking low, because the long arm and the short one do not weigh
+    # the same.
+    mark = Image.new("L", (W, W), 0)
+    m = ImageDraw.Draw(mark)
+    pts = [(0.27 * W, 0.52 * W), (0.44 * W, 0.69 * W), (0.74 * W, 0.33 * W)]
     lw = int(W * 0.11)
-    d.line(pts, fill=(255, 255, 255, 255), width=lw, joint="curve")
+    m.line(pts, fill=255, width=lw, joint="curve")
     for x, y in pts:
-        d.ellipse([x - lw / 2, y - lw / 2, x + lw / 2, y + lw / 2], fill=(255, 255, 255, 255))
+        m.ellipse([x - lw / 2, y - lw / 2, x + lw / 2, y + lw / 2], fill=255)
+    small = mark.resize((N, N), Image.BOX)  # enough to find the centre of weight
+    total = sx = sy = 0
+    for i, v in enumerate(small.tobytes()):
+        total += v
+        sx += v * (i % N + 0.5)
+        sy += v * (i // N + 0.5)
+    dx = round((N / 2 - sx / total) * S)
+    dy = round((N / 2 - sy / total) * S)
+    white = Image.new("RGBA", (W, W), (255, 255, 255, 255))
+    im.paste(white, (dx, dy), mark)
     save(im, "check.tga")
 
 

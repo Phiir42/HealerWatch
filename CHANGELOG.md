@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.3
+
+- The check mark sits in the middle of the green sign. It was centred by its outline, which left it looking low; it is now centred by its weight.
+
 ## 1.0.2
 
 - The word STOP sits in the middle of the stop sign. It is now part of the sign's picture instead of game text laid over it, so it no longer shifts with the game's font. The check mark is centred on the green sign the same way.
