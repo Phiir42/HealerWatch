@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.0
+
+- The stop sign shows while the healer is drinking, with the word DRINKING under their mana, so you wait for them to finish before pulling. `/hw drink` turns this off.
+
 ## 1.0.3
 
 - The check mark sits in the middle of the green sign. It was centred by its outline, which left it looking low; it is now centred by its weight.

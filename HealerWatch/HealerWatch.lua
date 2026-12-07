@@ -13,6 +13,10 @@
 -- When the values are readable (out of combat / open world) the addon also
 -- does the nicer extras: exact yards, the "wait until X%" latch, and the happy
 -- flash when things turn green.
+--
+-- It also turns red while the healer has a drinking buff on them, since
+-- pulling while they drink means they start the fight with less mana than
+-- they are about to have.
 
 local ADDON = ...
 local TEX = "Interface\\AddOns\\" .. ADDON .. "\\"
@@ -24,6 +28,7 @@ local DEFAULTS = {
     scale = 1,
     locked = false,
     sound = true,
+    drink = true,  -- red while the healer is drinking
     point = "CENTER", x = 0, y = 150,
 }
 
@@ -40,7 +45,7 @@ local issecret = issecretvalue or function() return false end
 -- Frames
 --------------------------------------------------------------------------------
 local f = CreateFrame("Frame", "HealerWatchFrame", UIParent)
-f:SetSize(110, 112)
+f:SetSize(110, 126)
 f:SetFrameStrata("MEDIUM")
 f:SetClampedToScreen(true)
 f:SetMovable(true)
@@ -146,14 +151,28 @@ end
 local inLabel = MakeLabel("In range", 0.3, 1, 0.3)
 local outLabel = MakeLabel("TOO FAR", 1, 0.25, 0.25)
 
+local drinkFS = f:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+drinkFS:SetPoint("TOP", manaFS, "BOTTOM", 0, -16)
+drinkFS:SetText("DRINKING")
+drinkFS:SetTextColor(0.45, 0.75, 1)
+drinkFS:Hide()
+
 --------------------------------------------------------------------------------
 -- Rendering
 --------------------------------------------------------------------------------
 -- okAlpha / lowAlpha: 1 or 0 (may be secret). inRange: boolean (may be secret).
 -- good: true/false when the addon could work it out itself, nil when it could not.
-local function Render(name, manaText, okAlpha, lowAlpha, inRange, distText, distFar, good)
+-- drinking: true only when the healer is known to be drinking; it forces red.
+local function Render(name, manaText, okAlpha, lowAlpha, inRange, distText, distFar, good, drinking)
     nameFS:SetText(name)
     manaFS:SetText(manaText)
+
+    if drinking then
+        okAlpha, lowAlpha, good = 0, 1, false
+        drinkFS:Show()
+    else
+        drinkFS:Hide()
+    end
 
     stopMana:SetAlpha(lowAlpha)
     goodMana:SetAlpha(okAlpha)
@@ -215,10 +234,54 @@ end
 
 local MANA = Enum.PowerType.Mana
 
+-- Drinking: every water's buff is called "Drink" ("Food & Drink" for the
+-- combined ones, "Refreshment" for mage tables). The name of spell 430, the
+-- first water's buff, gives the word in the game's own language.
+local drinkWords
+local function IsDrinkName(n)
+    if not drinkWords then
+        drinkWords = { "Drink", "Refreshment" }
+        local local430
+        if C_Spell and C_Spell.GetSpellName then
+            local430 = C_Spell.GetSpellName(430)
+        elseif GetSpellInfo then
+            local430 = GetSpellInfo(430)
+        end
+        if type(local430) == "string" and local430 ~= "" and local430 ~= "Drink" then
+            drinkWords[#drinkWords + 1] = local430
+        end
+    end
+    for _, w in ipairs(drinkWords) do
+        if n:find(w, 1, true) then return true end
+    end
+    return false
+end
+
+-- true / false, or nil when the game hides the healer's buffs from addons.
+local function IsDrinking(unit)
+    for i = 1, 40 do
+        local n
+        if C_UnitAuras and C_UnitAuras.GetAuraDataByIndex then
+            local ok, a = pcall(C_UnitAuras.GetAuraDataByIndex, unit, i, "HELPFUL")
+            if not ok or issecret(a) then return nil end
+            if not a then return false end
+            n = a.name
+        elseif UnitBuff then
+            n = UnitBuff(unit, i)
+            if n == nil then return false end
+        else
+            return nil
+        end
+        if issecret(n) then return nil end
+        if type(n) == "string" and IsDrinkName(n) then return true end
+    end
+    return false
+end
+
 local function Update()
     if testState then
         if testState == "bad" then
-            Render("Test Healer", "12%", 0, 1, false, "58 yd", true, false)
+            Render("Test Healer", "12%", 0, 1, false, "58 yd", true, false, true)
         else
             Render("Test Healer", "100%", 1, 0, true, "9 yd", false, true)
         end
@@ -254,6 +317,9 @@ local function Update()
         end
     end
 
+    -- Drinking --------------------------------------------------------------
+    local drinking = db.drink and IsDrinking(unit) == true
+
     -- Mana -------------------------------------------------------------------
     local pct
     if UnitPowerPercent and CurveConstants and CurveConstants.ScaleTo100 then
@@ -277,7 +343,7 @@ local function Update()
             lowA = UnitPowerPercent(unit, MANA, false, lowCurve)
             if type(okA) == "nil" or type(lowA) == "nil" then okA, lowA = 1, 0 end
         end
-        Render(name, string.format("%.0f%%", pct), okA, lowA, inRange, distText, distFar, nil)
+        Render(name, string.format("%.0f%%", pct), okA, lowA, inRange, distText, distFar, nil, drinking)
     elseif pct ~= nil then
         -- Readable: decide here, with the "stay red until ready%" latch.
         if pct < db.low then
@@ -289,9 +355,9 @@ local function Update()
         local good
         if not issecret(inRange) then good = manaOK and inRange end
         Render(name, string.format("%.0f%%", pct), manaOK and 1 or 0, manaOK and 0 or 1,
-            inRange, distText, distFar, good)
+            inRange, distText, distFar, good, drinking)
     else
-        Render(name, "?", 1, 0, inRange, distText, distFar, nil)
+        Render(name, "?", 1, 0, inRange, distText, distFar, nil, drinking)
     end
 end
 
@@ -468,6 +534,9 @@ SlashCmdList.HEALERWATCH = function(input)
         db.range = num; Msg("far = more than " .. num .. " yards (open world only; dungeons use the game's ~40 yd check).")
     elseif cmd == "scale" and num and num >= 0.5 and num <= 3 then
         db.scale = num; ApplyLayout(); Msg("scale " .. num .. ".")
+    elseif cmd == "drink" then
+        db.drink = not db.drink
+        Msg("stop sign while the healer drinks " .. (db.drink and "on." or "off."))
     elseif cmd == "sound" then
         db.sound = not db.sound; Msg("sound " .. (db.sound and "on." or "off."))
     elseif cmd == "reset" then
@@ -484,6 +553,7 @@ SlashCmdList.HEALERWATCH = function(input)
         print("  /hw ready <1-100> - mana % to turn green again (now " .. db.ready .. ")")
         print("  /hw range <5-100> - yards that count as far (now " .. db.range .. ")")
         print("  /hw scale <0.5-3> - size (now " .. db.scale .. ")")
+        print("  /hw drink - toggle the stop sign while the healer drinks (" .. (db.drink and "on" or "off") .. ")")
         print("  /hw sound - toggle the green sound (" .. (db.sound and "on" or "off") .. ")")
         print("  /hw reset - defaults")
     end
