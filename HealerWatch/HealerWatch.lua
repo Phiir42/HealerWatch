@@ -14,9 +14,9 @@
 -- does the nicer extras: exact yards, the "wait until X%" latch, and the happy
 -- flash when things turn green.
 --
--- It also turns red while the healer has a drinking buff on them, since
--- pulling while they drink means they start the fight with less mana than
--- they are about to have.
+-- It also turns red while the healer is drinking, eating or using the Undead
+-- racial Cannibalize, since pulling then means they start the fight before
+-- they have finished recovering.
 
 local ADDON = ...
 local TEX = "Interface\\AddOns\\" .. ADDON .. "\\"
@@ -29,7 +29,7 @@ local DEFAULTS = {
     sign = 1,      -- size of the sign alone, on top of scale
     locked = false,
     sound = true,
-    drink = true,  -- red while the healer is drinking
+    drink = true,  -- red while the healer is drinking, eating or cannibalizing
     point = "CENTER", x = 0, y = 150,
 }
 
@@ -154,7 +154,6 @@ local outLabel = MakeLabel("TOO FAR", 1, 0.25, 0.25)
 
 local drinkFS = f:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
 drinkFS:SetPoint("TOP", manaFS, "BOTTOM", 0, -16)
-drinkFS:SetText("DRINKING")
 drinkFS:SetTextColor(0.45, 0.75, 1)
 drinkFS:Hide()
 
@@ -163,13 +162,15 @@ drinkFS:Hide()
 --------------------------------------------------------------------------------
 -- okAlpha / lowAlpha: 1 or 0 (may be secret). inRange: boolean (may be secret).
 -- good: true/false when the addon could work it out itself, nil when it could not.
--- drinking: true only when the healer is known to be drinking; it forces red.
+-- drinking: a label such as "DRINKING" only when the healer is known to be
+-- recovering (drinking, eating, cannibalizing); it forces red.
 local function Render(name, manaText, okAlpha, lowAlpha, inRange, distText, distFar, good, drinking)
     nameFS:SetText(name)
     manaFS:SetText(manaText)
 
     if drinking then
         okAlpha, lowAlpha, good = 0, 1, false
+        drinkFS:SetText(drinking)
         drinkFS:Show()
     else
         drinkFS:Hide()
@@ -235,31 +236,44 @@ end
 
 local MANA = Enum.PowerType.Mana
 
--- Drinking: every water's buff is called "Drink" ("Food & Drink" for the
--- combined ones, "Refreshment" for mage tables). The name of spell 430, the
--- first water's buff, gives the word in the game's own language.
-local drinkWords
-local function IsDrinkName(n)
-    if not drinkWords then
-        drinkWords = { "Drink", "Refreshment" }
-        local local430
-        if C_Spell and C_Spell.GetSpellName then
-            local430 = C_Spell.GetSpellName(430)
-        elseif GetSpellInfo then
-            local430 = GetSpellInfo(430)
-        end
-        if type(local430) == "string" and local430 ~= "" and local430 ~= "Drink" then
-            drinkWords[#drinkWords + 1] = local430
-        end
+-- Recovering buffs. Every water's buff is called "Drink" ("Food & Drink" for
+-- the combined ones, "Refreshment" for mage tables), every food's is "Food",
+-- and the Undead racial is "Cannibalize". The names of spells 430 (Drink),
+-- 433 (Food) and 20577 (Cannibalize) give the words in the game's own
+-- language. Checked in order, so "Food & Drink" counts as drinking.
+local recoverWords
+local function SpellName(id)
+    local n
+    if C_Spell and C_Spell.GetSpellName then
+        n = C_Spell.GetSpellName(id)
+    elseif GetSpellInfo then
+        n = GetSpellInfo(id)
     end
-    for _, w in ipairs(drinkWords) do
-        if n:find(w, 1, true) then return true end
-    end
-    return false
+    if type(n) == "string" and n ~= "" then return n end
 end
 
--- true / false, or nil when the game hides the healer's buffs from addons.
-local function IsDrinking(unit)
+local function RecoverLabel(n)
+    if not recoverWords then
+        recoverWords = {}
+        local function add(word, label)
+            if word then recoverWords[#recoverWords + 1] = { word, label } end
+        end
+        add("Drink", "DRINKING")
+        add("Refreshment", "DRINKING")
+        add(SpellName(430), "DRINKING")
+        add("Food", "EATING")
+        add(SpellName(433), "EATING")
+        add("Cannibalize", "CANNIBALIZING")
+        add(SpellName(20577), "CANNIBALIZING")
+    end
+    for _, w in ipairs(recoverWords) do
+        if n:find(w[1], 1, true) then return w[2] end
+    end
+end
+
+-- A label such as "DRINKING", false when not recovering, or nil when the game
+-- hides the healer's buffs from addons.
+local function RecoverState(unit)
     for i = 1, 40 do
         local n
         if C_UnitAuras and C_UnitAuras.GetAuraDataByIndex then
@@ -274,7 +288,10 @@ local function IsDrinking(unit)
             return nil
         end
         if issecret(n) then return nil end
-        if type(n) == "string" and IsDrinkName(n) then return true end
+        if type(n) == "string" then
+            local label = RecoverLabel(n)
+            if label then return label end
+        end
     end
     return false
 end
@@ -282,7 +299,7 @@ end
 local function Update()
     if testState then
         if testState == "bad" then
-            Render("Test Healer", "12%", 0, 1, false, "58 yd", true, false, true)
+            Render("Test Healer", "12%", 0, 1, false, "58 yd", true, false, "DRINKING")
         else
             Render("Test Healer", "100%", 1, 0, true, "9 yd", false, true)
         end
@@ -318,8 +335,8 @@ local function Update()
         end
     end
 
-    -- Drinking --------------------------------------------------------------
-    local drinking = db.drink and IsDrinking(unit) == true
+    -- Drinking, eating, cannibalizing -----------------------------------------
+    local drinking = db.drink and RecoverState(unit) or nil
 
     -- Mana -------------------------------------------------------------------
     local pct
@@ -543,7 +560,7 @@ SlashCmdList.HEALERWATCH = function(input)
         db.sign = num; ApplyLayout(); Msg("sign size " .. num .. ".")
     elseif cmd == "drink" then
         db.drink = not db.drink
-        Msg("stop sign while the healer drinks " .. (db.drink and "on." or "off."))
+        Msg("stop sign while the healer drinks, eats or cannibalizes " .. (db.drink and "on." or "off."))
     elseif cmd == "sound" then
         db.sound = not db.sound; Msg("sound " .. (db.sound and "on." or "off."))
     elseif cmd == "reset" then
@@ -561,7 +578,7 @@ SlashCmdList.HEALERWATCH = function(input)
         print("  /hw range <5-100> - yards that count as far (now " .. db.range .. ")")
         print("  /hw scale <0.5-3> - size of the whole window (now " .. db.scale .. ")")
         print("  /hw sign <0.5-3> - size of the sign only (now " .. db.sign .. ")")
-        print("  /hw drink - toggle the stop sign while the healer drinks (" .. (db.drink and "on" or "off") .. ")")
+        print("  /hw drink - toggle the stop sign while the healer drinks, eats or cannibalizes (" .. (db.drink and "on" or "off") .. ")")
         print("  /hw sound - toggle the green sound (" .. (db.sound and "on" or "off") .. ")")
         print("  /hw reset - defaults")
     end

@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.0
+
+- The stop sign also shows while the healer is eating (EATING) or using the Undead racial Cannibalize (CANNIBALIZING), not just drinking. `/hw drink` turns all three off.
+
 ## 1.1.0
 
 - The stop sign shows while the healer is drinking, with the word DRINKING under their mana, so you wait for them to finish before pulling. `/hw drink` turns this off.

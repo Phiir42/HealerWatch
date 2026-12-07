@@ -4,7 +4,7 @@
 
 A small WoW Forever addon for tanks and anyone else who pulls. It shows your healer's mana and distance, and tells you at a glance whether to keep going:
 
-- **Red stop sign** when the healer is low on mana, drinking, too far away, dead or offline.
+- **Red stop sign** when the healer is low on mana, drinking, eating, using Cannibalize, too far away, dead or offline.
 - **Green check** when mana and range are both fine, with a flash and a sound when it turns green.
 
 After the healer drops below the low mark (30% by default), the sign stays red until they have drunk back up to the ready mark (80% by default).
@@ -34,7 +34,7 @@ By hand: download the zip from the latest release and extract the `HealerWatch` 
 | `/hw scale 1.5` | Size of the whole window |
 | `/hw sign 1.5` | Size of the sign only |
 | `/hw lock`, `/hw unlock` | Lock in place (clicks pass through) or allow dragging |
-| `/hw drink` | Toggle the stop sign while the healer is drinking |
+| `/hw drink` | Toggle the stop sign while the healer is drinking, eating or using Cannibalize |
 | `/hw sound` | Toggle the sound |
 | `/hw reset` | Back to defaults |
 
@@ -44,7 +44,7 @@ In combat inside instances the game hides other players' exact mana and range fr
 
 - distance shows as "In range" or "TOO FAR" (about 40 yards) instead of exact yards, and `/hw range` has no effect;
 - the flash, the sound and the wait-until-ready rule only work while the game lets the addon read the numbers;
-- the drinking warning only works while the game lets the addon see the healer's buffs (drinking is out of combat, so this is normally the case).
+- the drinking, eating and Cannibalize warning only works while the game lets the addon see the healer's buffs (all three are out of combat, so this is normally the case).
 
 In a raid it watches the first healer it finds.
 
