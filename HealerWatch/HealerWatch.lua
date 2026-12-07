@@ -22,7 +22,7 @@ local ADDON = ...
 local TEX = "Interface\\AddOns\\" .. ADDON .. "\\"
 
 local DEFAULTS = {
-    low = 30,      -- mana % below which the stop sign shows
+    low = 50,      -- mana % below which the stop sign shows
     ready = 80,    -- once low, mana % the healer must get back to before it goes green
     range = 40,    -- yards counted as "far" (only where the game gives exact yards)
     scale = 1,     -- size of the whole window

@@ -7,7 +7,7 @@ A small WoW Forever addon for tanks and anyone else who pulls. It shows your hea
 - **Red stop sign** when the healer is low on mana, drinking, eating, using Cannibalize, too far away, dead or offline.
 - **Green check** when mana and range are both fine, with a flash and a sound when it turns green.
 
-After the healer drops below the low mark (30% by default), the sign stays red until they have drunk back up to the ready mark (80% by default).
+After the healer drops below the low mark (50% by default), the sign stays red until they have drunk back up to the ready mark (80% by default).
 
 ## Install
 
@@ -28,7 +28,7 @@ By hand: download the zip from the latest release and extract the `HealerWatch` 
 | `/hw` | List the commands and current settings |
 | `/hw test` | Preview red, then green |
 | `/hw set`, `/hw clear` | Watch your current target, or go back to automatic |
-| `/hw low 30` | Mana % below which the stop sign shows |
+| `/hw low 50` | Mana % below which the stop sign shows |
 | `/hw ready 80` | Mana % the healer must get back to before it turns green |
 | `/hw range 40` | Yards that count as far |
 | `/hw scale 1.5` | Size of the whole window |
