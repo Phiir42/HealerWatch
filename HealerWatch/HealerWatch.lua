@@ -271,27 +271,51 @@ local function RecoverLabel(n)
     end
 end
 
+-- Spell IDs that count, whatever the buff or channel is called.
+-- Cannibalize (20577) is a channel; 20578 is its healing effect.
+local RECOVER_IDS = { [20577] = "CANNIBALIZING", [20578] = "CANNIBALIZING" }
+
+-- What the healer is channelling, as a label, or nil.
+local function ChannelLabel(unit)
+    if not UnitChannelInfo then return nil end
+    local ok, name, _, _, _, _, _, _, spellID = pcall(UnitChannelInfo, unit)
+    if not ok then return nil end
+    if not issecret(spellID) and spellID and RECOVER_IDS[spellID] then return RECOVER_IDS[spellID] end
+    if not issecret(name) and type(name) == "string" then return RecoverLabel(name) end
+end
+
+-- One buff: its name and spell ID, nil at the end of the list, or false when
+-- the game hides it from addons.
+local function Buff(unit, i)
+    if C_UnitAuras and C_UnitAuras.GetAuraDataByIndex then
+        local ok, a = pcall(C_UnitAuras.GetAuraDataByIndex, unit, i, "HELPFUL")
+        if not ok or issecret(a) then return false end
+        if not a then return nil end
+        if issecret(a.name) then return false end
+        local id = a.spellId
+        if issecret(id) then id = nil end
+        return a.name, id
+    elseif UnitBuff then
+        local name, _, _, _, _, _, _, _, _, id = UnitBuff(unit, i)
+        if issecret(name) then return false end
+        if name == nil then return nil end
+        if issecret(id) then id = nil end
+        return name, id
+    end
+    return false
+end
+
 -- A label such as "DRINKING", false when not recovering, or nil when the game
 -- hides the healer's buffs from addons.
 local function RecoverState(unit)
+    local label = ChannelLabel(unit)
+    if label then return label end
     for i = 1, 40 do
-        local n
-        if C_UnitAuras and C_UnitAuras.GetAuraDataByIndex then
-            local ok, a = pcall(C_UnitAuras.GetAuraDataByIndex, unit, i, "HELPFUL")
-            if not ok or issecret(a) then return nil end
-            if not a then return false end
-            n = a.name
-        elseif UnitBuff then
-            n = UnitBuff(unit, i)
-            if n == nil then return false end
-        else
-            return nil
-        end
-        if issecret(n) then return nil end
-        if type(n) == "string" then
-            local label = RecoverLabel(n)
-            if label then return label end
-        end
+        local name, id = Buff(unit, i)
+        if name == nil then return false end
+        if name == false then return nil end
+        label = (id and RECOVER_IDS[id]) or (type(name) == "string" and RecoverLabel(name))
+        if label then return label end
     end
     return false
 end
@@ -556,6 +580,23 @@ SlashCmdList.HEALERWATCH = function(input)
         db.range = num; Msg("far = more than " .. num .. " yards (open world only; dungeons use the game's ~40 yd check).")
     elseif cmd == "scale" and num and num >= 0.5 and num <= 3 then
         db.scale = num; ApplyLayout(); Msg("scale " .. num .. ".")
+    elseif cmd == "buffs" then
+        local unit = healerUnit
+        if not unit or not UnitExists(unit) then
+            Msg("no healer found yet.")
+        else
+            Msg("buffs on " .. UnitName(unit) .. ":")
+            for i = 1, 40 do
+                local name, id = Buff(unit, i)
+                if name == nil then break end
+                if name == false then print("  (hidden by the game)"); break end
+                print("  " .. name .. " (" .. tostring(id) .. ")" .. ((id and RECOVER_IDS[id] or RecoverLabel(name)) and " - counts" or ""))
+            end
+            local ok, cname, _, _, _, _, _, _, cid = pcall(UnitChannelInfo or function() end, unit)
+            if ok and cname and not issecret(cname) then
+                print("  channelling: " .. cname .. " (" .. tostring(cid) .. ")")
+            end
+        end
     elseif cmd == "sign" and num and num >= 0.5 and num <= 3 then
         db.sign = num; ApplyLayout(); Msg("sign size " .. num .. ".")
     elseif cmd == "drink" then

@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.1
+
+- Cannibalize is caught while the healer is channelling it, not only when it shows as a buff.
+- `/hw buffs` lists the healer's buffs and what they are channelling, and marks the ones that count, to help check what the game shows.
+
 ## 1.2.0
 
 - The stop sign also shows while the healer is eating (EATING) or using the Undead racial Cannibalize (CANNIBALIZING), not just drinking. `/hw drink` turns all three off.

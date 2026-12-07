@@ -35,6 +35,7 @@ By hand: download the zip from the latest release and extract the `HealerWatch` 
 | `/hw sign 1.5` | Size of the sign only |
 | `/hw lock`, `/hw unlock` | Lock in place (clicks pass through) or allow dragging |
 | `/hw drink` | Toggle the stop sign while the healer is drinking, eating or using Cannibalize |
+| `/hw buffs` | List the healer's buffs and channel, marking the ones that turn the sign red |
 | `/hw sound` | Toggle the sound |
 | `/hw reset` | Back to defaults |
 
