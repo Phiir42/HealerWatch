@@ -3,6 +3,7 @@
 ## 1.1.0
 
 - The stop sign shows while the healer is drinking, with the word DRINKING under their mana, so you wait for them to finish before pulling. `/hw drink` turns this off.
+- `/hw sign 1.5` sets the size of the sign on its own, without changing the text. `/hw scale` still sizes the whole window.
 
 ## 1.0.3
 

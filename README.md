@@ -31,7 +31,8 @@ By hand: download the zip from the latest release and extract the `HealerWatch` 
 | `/hw low 30` | Mana % below which the stop sign shows |
 | `/hw ready 80` | Mana % the healer must get back to before it turns green |
 | `/hw range 40` | Yards that count as far |
-| `/hw scale 1.5` | Size |
+| `/hw scale 1.5` | Size of the whole window |
+| `/hw sign 1.5` | Size of the sign only |
 | `/hw lock`, `/hw unlock` | Lock in place (clicks pass through) or allow dragging |
 | `/hw drink` | Toggle the stop sign while the healer is drinking |
 | `/hw sound` | Toggle the sound |

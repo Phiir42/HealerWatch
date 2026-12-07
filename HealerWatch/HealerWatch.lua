@@ -25,7 +25,8 @@ local DEFAULTS = {
     low = 30,      -- mana % below which the stop sign shows
     ready = 80,    -- once low, mana % the healer must get back to before it goes green
     range = 40,    -- yards counted as "far" (only where the game gives exact yards)
-    scale = 1,
+    scale = 1,     -- size of the whole window
+    sign = 1,      -- size of the sign alone, on top of scale
     locked = false,
     sound = true,
     drink = true,  -- red while the healer is drinking
@@ -453,6 +454,10 @@ end
 
 local function ApplyLayout()
     f:SetScale(db.scale)
+    local px = 64 * db.sign
+    iconArea:SetSize(px, px)
+    glow:SetSize(150 * db.sign, 150 * db.sign)
+    f:SetSize(math.max(110, px), 62 + px)
     f:ClearAllPoints()
     f:SetPoint(db.point, UIParent, db.point, db.x, db.y)
     f:EnableMouse(not db.locked)
@@ -534,6 +539,8 @@ SlashCmdList.HEALERWATCH = function(input)
         db.range = num; Msg("far = more than " .. num .. " yards (open world only; dungeons use the game's ~40 yd check).")
     elseif cmd == "scale" and num and num >= 0.5 and num <= 3 then
         db.scale = num; ApplyLayout(); Msg("scale " .. num .. ".")
+    elseif cmd == "sign" and num and num >= 0.5 and num <= 3 then
+        db.sign = num; ApplyLayout(); Msg("sign size " .. num .. ".")
     elseif cmd == "drink" then
         db.drink = not db.drink
         Msg("stop sign while the healer drinks " .. (db.drink and "on." or "off."))
@@ -552,7 +559,8 @@ SlashCmdList.HEALERWATCH = function(input)
         print("  /hw low <1-99> - stop sign below this mana % (now " .. db.low .. ")")
         print("  /hw ready <1-100> - mana % to turn green again (now " .. db.ready .. ")")
         print("  /hw range <5-100> - yards that count as far (now " .. db.range .. ")")
-        print("  /hw scale <0.5-3> - size (now " .. db.scale .. ")")
+        print("  /hw scale <0.5-3> - size of the whole window (now " .. db.scale .. ")")
+        print("  /hw sign <0.5-3> - size of the sign only (now " .. db.sign .. ")")
         print("  /hw drink - toggle the stop sign while the healer drinks (" .. (db.drink and "on" or "off") .. ")")
         print("  /hw sound - toggle the green sound (" .. (db.sound and "on" or "off") .. ")")
         print("  /hw reset - defaults")
