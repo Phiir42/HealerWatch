@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.3
+
+- `/hw buffs` marks a Cannibalize channel as counting. It listed the channel but left off the "counts" mark, although the stop sign already turned red for it.
+
 ## 1.2.2
 
 - The stop sign now shows below 50% mana by default instead of 30%. If you have played with an earlier version, your saved setting stays as it was: type `/hw low 50` to change it.
