@@ -1,8 +1,12 @@
 # Changelog
 
-## 1.3.1
+## 1.3.2
 
 - `/hw buffs` marks a Cannibalize channel as counting. It listed the channel but left off the "counts" mark, although the stop sign already turned red for it.
+
+## 1.3.1
+
+- The red flash also goes off when the sign is already red as you log in, `/reload` or start watching a new healer. Before, a sign that started red never flashed, since it had not changed from green.
 
 ## 1.3.0
 
