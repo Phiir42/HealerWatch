@@ -5,7 +5,7 @@
 A small WoW Forever addon for tanks and anyone else who pulls. It shows your healer's mana and distance, and tells you at a glance whether to keep going:
 
 - **Red stop sign** when the healer is low on mana, drinking, eating, using Cannibalize, too far away, dead or offline.
-- **Flashing red** for 5 seconds whenever the sign turns from green to red.
+- **Flashing red** for 5 seconds whenever the sign turns from green to red, or is already red when you log in, reload or start watching a new healer.
 - **Green check** when mana and range are both fine, with a flash and a sound when it turns green.
 
 After the healer drops below the low mark (50% by default), the sign stays red until they have drunk back up to the ready mark (80% by default).

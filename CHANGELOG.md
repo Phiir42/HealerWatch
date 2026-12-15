@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.1
+
+- The red flash also goes off when the sign is already red as you log in, `/reload` or start watching a new healer. Before, a sign that started red never flashed, since it had not changed from green.
+
 ## 1.3.0
 
 - Whenever the sign turns from green to red, for any reason (low mana, drinking, too far, dead, offline), the whole window flashes red for 5 seconds. `/hw flash` turns it off, and `/hw test` shows it.

@@ -18,10 +18,11 @@
 -- racial Cannibalize, since pulling then means they start the fight before
 -- they have finished recovering.
 --
--- Whenever the sign goes from green to red, the whole window flashes red for
--- a few seconds. That needs the addon to know both states, so a change in
--- secret mana or range cannot start it; if the healer runs low mid-fight and
--- is still low when the values are readable again, it starts then.
+-- Whenever the sign goes from green to red, or is first seen red, the whole
+-- window flashes red for a few seconds. That needs the addon to know the
+-- state, so a change in secret mana or range cannot start it; if the healer
+-- runs low mid-fight and is still low when the values are readable again, it
+-- starts then.
 
 local ADDON = ...
 local TEX = "Interface\\AddOns\\" .. ADDON .. "\\"
@@ -254,13 +255,14 @@ local function Render(name, manaText, okAlpha, lowAlpha, inRange, distText, dist
     end
     lastGood = good
 
-    -- Red flash: starts when it goes from green to red (measured against the
-    -- last state the addon could read, so unknown stretches are skipped over),
-    -- ends after ALARM_SECONDS or as soon as it is known to be green. Going
-    -- unknown mid-flash (a pull right after) lets it run out: it could not
-    -- start again afterwards.
+    -- Red flash: starts when it turns red after being green or never known
+    -- (so a sign that is already red at login, /reload or with a new healer
+    -- flashes too). It is measured against the last state the addon could
+    -- read, so unknown stretches are skipped over. It ends after ALARM_SECONDS
+    -- or as soon as it is known to be green. Going unknown mid-flash (a pull
+    -- right after) lets it run out: it could not start again afterwards.
     if good == false then
-        if lastKnownGood == true then alarmUntil = GetTime() + ALARM_SECONDS end
+        if lastKnownGood ~= false then alarmUntil = GetTime() + ALARM_SECONDS end
     elseif good == true then
         alarmUntil = 0
     end
@@ -621,8 +623,8 @@ SlashCmdList.HEALERWATCH = function(input)
         else
             Msg("test: red (flashing) for " .. ALARM_SECONDS .. " seconds, then green. Type /hw test again to end.")
             testState = "bad"
-            -- Pretend it was green just before, so turning red sets off the flash.
-            lastGood, lastKnownGood, alarmUntil = nil, true, 0
+            -- Start from unknown, so the red test sign sets off the flash.
+            lastGood, lastKnownGood, alarmUntil = nil, nil, 0
             testGen = testGen + 1
             local gen = testGen
             Refresh()
