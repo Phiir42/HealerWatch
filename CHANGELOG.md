@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.3.0
+
+- In a dungeon, the whole window flashes red while the sign is red because the healer is low on mana. It does not flash for range, drinking alone, death or being offline. `/hw flash` turns it off, and `/hw test` shows it.
+- The flash keeps working in combat, where it shows below the low mark. Out of combat it also keeps flashing while you wait for the healer to get back to the ready mark.
+
 ## 1.2.2
 
 - The stop sign now shows below 50% mana by default instead of 30%. If you have played with an earlier version, your saved setting stays as it was: type `/hw low 50` to change it.

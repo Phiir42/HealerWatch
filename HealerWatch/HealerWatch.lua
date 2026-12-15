@@ -17,6 +17,10 @@
 -- It also turns red while the healer is drinking, eating or using the Undead
 -- racial Cannibalize, since pulling then means they start the fight before
 -- they have finished recovering.
+--
+-- In a dungeon, the whole window flashes red while the sign is red because of
+-- mana. The flash frame's alpha is the same (possibly secret) mana-low alpha,
+-- so the game decides whether it is visible; Lua only decides "in a dungeon".
 
 local ADDON = ...
 local TEX = "Interface\\AddOns\\" .. ADDON .. "\\"
@@ -30,6 +34,7 @@ local DEFAULTS = {
     locked = false,
     sound = true,
     drink = true,  -- red while the healer is drinking, eating or cannibalizing
+    flash = true,  -- in a dungeon, flash red while the healer is low on mana
     point = "CENTER", x = 0, y = 150,
 }
 
@@ -130,6 +135,56 @@ do
     end
 end
 
+-- Mana alarm: a red box over the window and a big red burst behind the sign.
+-- The frame's alpha is the mana-low alpha (may be secret), so it is never
+-- animated itself; the animation drives the two textures inside it.
+local alarm = CreateFrame("Frame", nil, f)
+alarm:SetAllPoints(f)
+alarm:Hide()
+
+local alarmFill = alarm:CreateTexture(nil, "BACKGROUND")
+alarmFill:SetPoint("TOPLEFT", f, "TOPLEFT", -6, 6)
+alarmFill:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 6, -6)
+alarmFill:SetColorTexture(1, 0, 0)
+alarmFill:SetBlendMode("ADD")
+alarmFill:SetAlpha(0)
+
+local alarmGlow = alarm:CreateTexture(nil, "ARTWORK")
+alarmGlow:SetPoint("CENTER", iconArea, "CENTER")
+alarmGlow:SetSize(200, 200)
+alarmGlow:SetTexture("Interface\\Cooldown\\star4")
+alarmGlow:SetBlendMode("ADD")
+alarmGlow:SetVertexColor(1, 0.1, 0.1)
+alarmGlow:SetAlpha(0)
+
+-- Two flashes a second: hard to ignore, and under the three a second at which
+-- flashing red becomes a seizure risk.
+local alarmAnim = alarm:CreateAnimationGroup()
+alarmAnim:SetLooping("REPEAT")
+do
+    local function fade(target, from, to, order, smoothing)
+        local a = alarmAnim:CreateAnimation("Alpha")
+        a:SetTarget(target); a:SetFromAlpha(from); a:SetToAlpha(to)
+        a:SetDuration(0.25); a:SetOrder(order); a:SetSmoothing(smoothing)
+    end
+    local function grow(from, to, order, smoothing)
+        local s = alarmAnim:CreateAnimation("Scale")
+        s:SetTarget(alarmGlow); s:SetScaleFrom(from, from); s:SetScaleTo(to, to)
+        s:SetDuration(0.25); s:SetOrder(order); s:SetSmoothing(smoothing)
+    end
+    fade(alarmFill, 0, 0.7, 1, "OUT")
+    fade(alarmGlow, 0, 1, 1, "OUT")
+    grow(0.8, 1.2, 1, "OUT")
+    fade(alarmFill, 0.7, 0, 2, "IN")
+    fade(alarmGlow, 1, 0, 2, "IN")
+    grow(1.2, 0.8, 2, "IN")
+end
+
+local function InDungeon()
+    local _, kind = IsInInstance()
+    return not issecret(kind) and kind == "party"
+end
+
 local manaFS = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightLarge")
 manaFS:SetPoint("TOP", iconArea, "BOTTOM", 0, -2)
 manaFS:SetTextColor(0.45, 0.75, 1)
@@ -164,9 +219,21 @@ drinkFS:Hide()
 -- good: true/false when the addon could work it out itself, nil when it could not.
 -- drinking: a label such as "DRINKING" only when the healer is known to be
 -- recovering (drinking, eating, cannibalizing); it forces red.
-local function Render(name, manaText, okAlpha, lowAlpha, inRange, distText, distFar, good, drinking)
+-- manaAlarm: 1 or 0 (may be secret), 1 only when red because of mana itself,
+-- never for range, drinking, death or offline. Always pass a number: a secret
+-- value may not be tested, so "manaAlarm or 0" would break.
+local function Render(name, manaText, okAlpha, lowAlpha, inRange, distText, distFar, good, drinking, manaAlarm)
     nameFS:SetText(name)
     manaFS:SetText(manaText)
+
+    if db.flash and (testState or InDungeon()) then
+        alarm:SetAlpha(manaAlarm)
+        alarm:Show()
+        if not alarmAnim:IsPlaying() then alarmAnim:Play() end
+    else
+        alarmAnim:Stop()
+        alarm:Hide()
+    end
 
     if drinking then
         okAlpha, lowAlpha, good = 0, 1, false
@@ -323,9 +390,9 @@ end
 local function Update()
     if testState then
         if testState == "bad" then
-            Render("Test Healer", "12%", 0, 1, false, "58 yd", true, false, "DRINKING")
+            Render("Test Healer", "12%", 0, 1, false, "58 yd", true, false, "DRINKING", 1)
         else
-            Render("Test Healer", "100%", 1, 0, true, "9 yd", false, true)
+            Render("Test Healer", "100%", 1, 0, true, "9 yd", false, true, nil, 0)
         end
         return
     end
@@ -335,11 +402,11 @@ local function Update()
     local name = ShortName(unit)
 
     if not UnitIsConnected(unit) then
-        Render(name, "OFFLINE", 0, 1, false, "", true, false)
+        Render(name, "OFFLINE", 0, 1, false, "", true, false, nil, 0)
         return
     end
     if UnitIsDeadOrGhost(unit) then
-        Render(name, "DEAD", 0, 1, false, "", true, false)
+        Render(name, "DEAD", 0, 1, false, "", true, false, nil, 0)
         return
     end
 
@@ -385,7 +452,7 @@ local function Update()
             lowA = UnitPowerPercent(unit, MANA, false, lowCurve)
             if type(okA) == "nil" or type(lowA) == "nil" then okA, lowA = 1, 0 end
         end
-        Render(name, string.format("%.0f%%", pct), okA, lowA, inRange, distText, distFar, nil, drinking)
+        Render(name, string.format("%.0f%%", pct), okA, lowA, inRange, distText, distFar, nil, drinking, lowA)
     elseif pct ~= nil then
         -- Readable: decide here, with the "stay red until ready%" latch.
         if pct < db.low then
@@ -397,9 +464,9 @@ local function Update()
         local good
         if not issecret(inRange) then good = manaOK and inRange end
         Render(name, string.format("%.0f%%", pct), manaOK and 1 or 0, manaOK and 0 or 1,
-            inRange, distText, distFar, good, drinking)
+            inRange, distText, distFar, good, drinking, manaOK and 0 or 1)
     else
-        Render(name, "?", 1, 0, inRange, distText, distFar, nil, drinking)
+        Render(name, "?", 1, 0, inRange, distText, distFar, nil, drinking, 0)
     end
 end
 
@@ -498,6 +565,7 @@ local function ApplyLayout()
     local px = 64 * db.sign
     iconArea:SetSize(px, px)
     glow:SetSize(150 * db.sign, 150 * db.sign)
+    alarmGlow:SetSize(200 * db.sign, 200 * db.sign)
     f:SetSize(math.max(110, px), 62 + px)
     f:ClearAllPoints()
     f:SetPoint(db.point, UIParent, db.point, db.x, db.y)
@@ -542,7 +610,7 @@ SlashCmdList.HEALERWATCH = function(input)
             StopTest()
             Msg("test ended.")
         else
-            Msg("test: red for 3 seconds, then green. Type /hw test again to end.")
+            Msg("test: red (with the dungeon flash) for 3 seconds, then green. Type /hw test again to end.")
             testState = "bad"
             lastGood = nil
             testGen = testGen + 1
@@ -602,6 +670,9 @@ SlashCmdList.HEALERWATCH = function(input)
     elseif cmd == "drink" then
         db.drink = not db.drink
         Msg("stop sign while the healer drinks, eats or cannibalizes " .. (db.drink and "on." or "off."))
+    elseif cmd == "flash" then
+        db.flash = not db.flash
+        Msg("red flash in dungeons when the healer is low on mana " .. (db.flash and "on." or "off."))
     elseif cmd == "sound" then
         db.sound = not db.sound; Msg("sound " .. (db.sound and "on." or "off."))
     elseif cmd == "reset" then
@@ -620,6 +691,7 @@ SlashCmdList.HEALERWATCH = function(input)
         print("  /hw scale <0.5-3> - size of the whole window (now " .. db.scale .. ")")
         print("  /hw sign <0.5-3> - size of the sign only (now " .. db.sign .. ")")
         print("  /hw drink - toggle the stop sign while the healer drinks, eats or cannibalizes (" .. (db.drink and "on" or "off") .. ")")
+        print("  /hw flash - toggle the red flash in dungeons when the healer is low on mana (" .. (db.flash and "on" or "off") .. ")")
         print("  /hw sound - toggle the green sound (" .. (db.sound and "on" or "off") .. ")")
         print("  /hw reset - defaults")
     end
