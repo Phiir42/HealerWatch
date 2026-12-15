@@ -17,6 +17,11 @@
 -- It also turns red while the healer is drinking, eating or using the Undead
 -- racial Cannibalize, since pulling then means they start the fight before
 -- they have finished recovering.
+--
+-- Whenever the sign goes from green to red, the whole window flashes red for
+-- a few seconds. That needs the addon to know both states, so a change in
+-- secret mana or range cannot start it; if the healer runs low mid-fight and
+-- is still low when the values are readable again, it starts then.
 
 local ADDON = ...
 local TEX = "Interface\\AddOns\\" .. ADDON .. "\\"
@@ -30,6 +35,7 @@ local DEFAULTS = {
     locked = false,
     sound = true,
     drink = true,  -- red while the healer is drinking, eating or cannibalizing
+    flash = true,  -- flash red for a few seconds when the sign turns red
     point = "CENTER", x = 0, y = 150,
 }
 
@@ -38,6 +44,9 @@ local healerUnit
 local testState          -- nil | "bad" | "good"
 local manaLatched = false -- readable mode: went low, waiting to reach "ready"
 local lastGood            -- true / false / nil (nil = unknown, e.g. secret values)
+local lastKnownGood       -- like lastGood, but kept through unknown stretches
+local alarmUntil = 0      -- GetTime() at which the red flash ends
+local ALARM_SECONDS = 5
 local okCurve, lowCurve
 
 local issecret = issecretvalue or function() return false end
@@ -130,6 +139,49 @@ do
     end
 end
 
+-- Red flash: a red box over the window and a big red burst behind the sign.
+local alarm = CreateFrame("Frame", nil, f)
+alarm:SetAllPoints(f)
+alarm:Hide()
+
+local alarmFill = alarm:CreateTexture(nil, "BACKGROUND")
+alarmFill:SetPoint("TOPLEFT", f, "TOPLEFT", -6, 6)
+alarmFill:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 6, -6)
+alarmFill:SetColorTexture(1, 0, 0)
+alarmFill:SetBlendMode("ADD")
+alarmFill:SetAlpha(0)
+
+local alarmGlow = alarm:CreateTexture(nil, "ARTWORK")
+alarmGlow:SetPoint("CENTER", iconArea, "CENTER")
+alarmGlow:SetSize(200, 200)
+alarmGlow:SetTexture("Interface\\Cooldown\\star4")
+alarmGlow:SetBlendMode("ADD")
+alarmGlow:SetVertexColor(1, 0.1, 0.1)
+alarmGlow:SetAlpha(0)
+
+-- Two flashes a second: hard to ignore, and under the three a second at which
+-- flashing red becomes a seizure risk.
+local alarmAnim = alarm:CreateAnimationGroup()
+alarmAnim:SetLooping("REPEAT")
+do
+    local function fade(target, from, to, order, smoothing)
+        local a = alarmAnim:CreateAnimation("Alpha")
+        a:SetTarget(target); a:SetFromAlpha(from); a:SetToAlpha(to)
+        a:SetDuration(0.25); a:SetOrder(order); a:SetSmoothing(smoothing)
+    end
+    local function grow(from, to, order, smoothing)
+        local s = alarmAnim:CreateAnimation("Scale")
+        s:SetTarget(alarmGlow); s:SetScaleFrom(from, from); s:SetScaleTo(to, to)
+        s:SetDuration(0.25); s:SetOrder(order); s:SetSmoothing(smoothing)
+    end
+    fade(alarmFill, 0, 0.7, 1, "OUT")
+    fade(alarmGlow, 0, 1, 1, "OUT")
+    grow(0.8, 1.2, 1, "OUT")
+    fade(alarmFill, 0.7, 0, 2, "IN")
+    fade(alarmGlow, 1, 0, 2, "IN")
+    grow(1.2, 0.8, 2, "IN")
+end
+
 local manaFS = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightLarge")
 manaFS:SetPoint("TOP", iconArea, "BOTTOM", 0, -2)
 manaFS:SetTextColor(0.45, 0.75, 1)
@@ -201,6 +253,25 @@ local function Render(name, manaText, okAlpha, lowAlpha, inRange, distText, dist
         end
     end
     lastGood = good
+
+    -- Red flash: starts when it goes from green to red (measured against the
+    -- last state the addon could read, so unknown stretches are skipped over),
+    -- ends after ALARM_SECONDS or as soon as it is known to be green. Going
+    -- unknown mid-flash (a pull right after) lets it run out: it could not
+    -- start again afterwards.
+    if good == false then
+        if lastKnownGood == true then alarmUntil = GetTime() + ALARM_SECONDS end
+    elseif good == true then
+        alarmUntil = 0
+    end
+    if good ~= nil then lastKnownGood = good end
+    if db.flash and GetTime() < alarmUntil then
+        alarm:Show()
+        if not alarmAnim:IsPlaying() then alarmAnim:Play() end
+    elseif alarm:IsShown() then
+        alarmAnim:Stop()
+        alarm:Hide()
+    end
 end
 
 local function BuildCurves()
@@ -394,8 +465,13 @@ local function Update()
             manaLatched = false
         end
         local manaOK = not manaLatched
+        -- Low mana is red whatever the range says, even when range is secret.
         local good
-        if not issecret(inRange) then good = manaOK and inRange end
+        if not manaOK then
+            good = false
+        elseif not issecret(inRange) then
+            good = inRange
+        end
         Render(name, string.format("%.0f%%", pct), manaOK and 1 or 0, manaOK and 0 or 1,
             inRange, distText, distFar, good, drinking)
     else
@@ -462,7 +538,7 @@ local function Refresh()
     if newUnit ~= healerUnit then
         healerUnit = newUnit
         manaLatched = false
-        lastGood = nil
+        lastGood, lastKnownGood, alarmUntil = nil, nil, 0
     end
     if not IsInGroup() then
         hinted = false
@@ -498,6 +574,7 @@ local function ApplyLayout()
     local px = 64 * db.sign
     iconArea:SetSize(px, px)
     glow:SetSize(150 * db.sign, 150 * db.sign)
+    alarmGlow:SetSize(200 * db.sign, 200 * db.sign)
     f:SetSize(math.max(110, px), 62 + px)
     f:ClearAllPoints()
     f:SetPoint(db.point, UIParent, db.point, db.x, db.y)
@@ -528,7 +605,7 @@ end)
 local testGen = 0
 local function StopTest()
     testState = nil
-    lastGood = nil
+    lastGood, lastKnownGood, alarmUntil = nil, nil, 0
     Refresh()
 end
 
@@ -542,16 +619,17 @@ SlashCmdList.HEALERWATCH = function(input)
             StopTest()
             Msg("test ended.")
         else
-            Msg("test: red for 3 seconds, then green. Type /hw test again to end.")
+            Msg("test: red (flashing) for " .. ALARM_SECONDS .. " seconds, then green. Type /hw test again to end.")
             testState = "bad"
-            lastGood = nil
+            -- Pretend it was green just before, so turning red sets off the flash.
+            lastGood, lastKnownGood, alarmUntil = nil, true, 0
             testGen = testGen + 1
             local gen = testGen
             Refresh()
-            C_Timer.After(3, function()
+            C_Timer.After(ALARM_SECONDS, function()
                 if testState and gen == testGen then testState = "good"; Update() end
             end)
-            C_Timer.After(10, function()
+            C_Timer.After(ALARM_SECONDS + 7, function()
                 if testState and gen == testGen then StopTest() end
             end)
         end
@@ -604,6 +682,9 @@ SlashCmdList.HEALERWATCH = function(input)
     elseif cmd == "drink" then
         db.drink = not db.drink
         Msg("stop sign while the healer drinks, eats or cannibalizes " .. (db.drink and "on." or "off."))
+    elseif cmd == "flash" then
+        db.flash = not db.flash
+        Msg("red flash when the sign turns red " .. (db.flash and "on." or "off."))
     elseif cmd == "sound" then
         db.sound = not db.sound; Msg("sound " .. (db.sound and "on." or "off."))
     elseif cmd == "reset" then
@@ -622,6 +703,7 @@ SlashCmdList.HEALERWATCH = function(input)
         print("  /hw scale <0.5-3> - size of the whole window (now " .. db.scale .. ")")
         print("  /hw sign <0.5-3> - size of the sign only (now " .. db.sign .. ")")
         print("  /hw drink - toggle the stop sign while the healer drinks, eats or cannibalizes (" .. (db.drink and "on" or "off") .. ")")
+        print("  /hw flash - toggle the " .. ALARM_SECONDS .. "-second red flash when the sign turns red (" .. (db.flash and "on" or "off") .. ")")
         print("  /hw sound - toggle the green sound (" .. (db.sound and "on" or "off") .. ")")
         print("  /hw reset - defaults")
     end

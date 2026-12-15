@@ -1,8 +1,13 @@
 # Changelog
 
-## 1.2.3
+## 1.3.1
 
 - `/hw buffs` marks a Cannibalize channel as counting. It listed the channel but left off the "counts" mark, although the stop sign already turned red for it.
+
+## 1.3.0
+
+- Whenever the sign turns from green to red, for any reason (low mana, drinking, too far, dead, offline), the whole window flashes red for 5 seconds. `/hw flash` turns it off, and `/hw test` shows it.
+- In combat inside instances the game hides mana and range, so a change in those cannot start the flash during the fight. If the sign is still red when the fight ends, the flash starts then.
 
 ## 1.2.2
 
