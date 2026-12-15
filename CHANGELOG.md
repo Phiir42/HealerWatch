@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.3.2
+
+- The red flash is just the red beams around the sign now, without the red box over the window, and it plays the raid warning sound when it starts. `/hw flash` turns off both.
+- The green flash and the ready-check sound now work when the game hides the healer's range. They need the addon to see the sign turn green, which it never could with range hidden, so it now counts hidden range as fine. The game still hides the green check while the healer is too far, but the sound can play then, as soon as their mana is ready.
+- For the same reason, the red flash can go off again each time the healer runs low. Before, with range hidden, it went off once and then never again.
+- `/hw sound` turns off both sounds.
+
 ## 1.3.1
 
 - The red flash also goes off when the sign is already red as you log in, `/reload` or start watching a new healer. Before, a sign that started red never flashed, since it had not changed from green.
