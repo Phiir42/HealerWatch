@@ -1,8 +1,15 @@
 # Changelog
 
-## 1.3.2
+## 1.3.3
 
 - `/hw buffs` marks a Cannibalize channel as counting. It listed the channel but left off the "counts" mark, although the stop sign already turned red for it.
+
+## 1.3.2
+
+- The red flash is just the red beams around the sign now, without the red box over the window, and it plays the raid warning sound when it starts. `/hw flash` turns off both.
+- The green flash and the ready-check sound now work when the game hides the healer's range. They need the addon to see the sign turn green, which it never could with range hidden, so it now counts hidden range as fine. The game still hides the green check while the healer is too far, but the sound can play then, as soon as their mana is ready.
+- For the same reason, the red flash can go off again each time the healer runs low. Before, with range hidden, it went off once and then never again.
+- `/hw sound` turns off both sounds.
 
 ## 1.3.1
 
@@ -10,8 +17,9 @@
 
 ## 1.3.0
 
-- Whenever the sign turns from green to red, for any reason (low mana, drinking, too far, dead, offline), the whole window flashes red for 5 seconds. `/hw flash` turns it off, and `/hw test` shows it.
-- In combat inside instances the game hides mana and range, so a change in those cannot start the flash during the fight. If the sign is still red when the fight ends, the flash starts then.
+- Whenever the sign turns from green to red because of low mana, drinking, death or going offline, the whole window flashes red for 5 seconds. `/hw flash` turns it off, and `/hw test` shows it.
+- Going out of range turns the sign red without the flash: the game hides range from addons, so the addon cannot see that change.
+- In combat inside instances the game also hides mana, so a drop in it cannot start the flash during the fight. If the sign is still red when the fight ends, the flash starts then.
 
 ## 1.2.2
 

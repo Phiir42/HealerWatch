@@ -140,17 +140,10 @@ do
     end
 end
 
--- Red flash: a red box over the window and a big red burst behind the sign.
+-- Red flash: a big red burst of beams around the sign.
 local alarm = CreateFrame("Frame", nil, f)
 alarm:SetAllPoints(f)
 alarm:Hide()
-
-local alarmFill = alarm:CreateTexture(nil, "BACKGROUND")
-alarmFill:SetPoint("TOPLEFT", f, "TOPLEFT", -6, 6)
-alarmFill:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 6, -6)
-alarmFill:SetColorTexture(1, 0, 0)
-alarmFill:SetBlendMode("ADD")
-alarmFill:SetAlpha(0)
 
 local alarmGlow = alarm:CreateTexture(nil, "ARTWORK")
 alarmGlow:SetPoint("CENTER", iconArea, "CENTER")
@@ -165,22 +158,16 @@ alarmGlow:SetAlpha(0)
 local alarmAnim = alarm:CreateAnimationGroup()
 alarmAnim:SetLooping("REPEAT")
 do
-    local function fade(target, from, to, order, smoothing)
+    local function pulse(fromA, toA, fromS, toS, order, smoothing)
         local a = alarmAnim:CreateAnimation("Alpha")
-        a:SetTarget(target); a:SetFromAlpha(from); a:SetToAlpha(to)
+        a:SetTarget(alarmGlow); a:SetFromAlpha(fromA); a:SetToAlpha(toA)
         a:SetDuration(0.25); a:SetOrder(order); a:SetSmoothing(smoothing)
-    end
-    local function grow(from, to, order, smoothing)
         local s = alarmAnim:CreateAnimation("Scale")
-        s:SetTarget(alarmGlow); s:SetScaleFrom(from, from); s:SetScaleTo(to, to)
+        s:SetTarget(alarmGlow); s:SetScaleFrom(fromS, fromS); s:SetScaleTo(toS, toS)
         s:SetDuration(0.25); s:SetOrder(order); s:SetSmoothing(smoothing)
     end
-    fade(alarmFill, 0, 0.7, 1, "OUT")
-    fade(alarmGlow, 0, 1, 1, "OUT")
-    grow(0.8, 1.2, 1, "OUT")
-    fade(alarmFill, 0.7, 0, 2, "IN")
-    fade(alarmGlow, 1, 0, 2, "IN")
-    grow(1.2, 0.8, 2, "IN")
+    pulse(0, 1, 0.8, 1.2, 1, "OUT")
+    pulse(1, 0, 1.2, 0.8, 2, "IN")
 end
 
 local manaFS = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightLarge")
@@ -262,7 +249,12 @@ local function Render(name, manaText, okAlpha, lowAlpha, inRange, distText, dist
     -- or as soon as it is known to be green. Going unknown mid-flash (a pull
     -- right after) lets it run out: it could not start again afterwards.
     if good == false then
-        if lastKnownGood ~= false then alarmUntil = GetTime() + ALARM_SECONDS end
+        if lastKnownGood ~= false then
+            alarmUntil = GetTime() + ALARM_SECONDS
+            if db.flash and db.sound and SOUNDKIT and SOUNDKIT.RAID_WARNING then
+                PlaySound(SOUNDKIT.RAID_WARNING, "Master")
+            end
+        end
     elseif good == true then
         alarmUntil = 0
     end
@@ -467,11 +459,16 @@ local function Update()
             manaLatched = false
         end
         local manaOK = not manaLatched
-        -- Low mana is red whatever the range says, even when range is secret.
+        -- Low mana is red whatever the range says. Hidden (secret) range counts
+        -- as fine: the game shows it on the sign itself, and hides the green
+        -- check and its flash while the healer is too far. Only the green
+        -- sound can play then, since a sound cannot be hidden that way.
         local good
         if not manaOK then
             good = false
-        elseif not issecret(inRange) then
+        elseif issecret(inRange) then
+            good = true
+        else
             good = inRange
         end
         Render(name, string.format("%.0f%%", pct), manaOK and 1 or 0, manaOK and 0 or 1,
@@ -705,8 +702,8 @@ SlashCmdList.HEALERWATCH = function(input)
         print("  /hw scale <0.5-3> - size of the whole window (now " .. db.scale .. ")")
         print("  /hw sign <0.5-3> - size of the sign only (now " .. db.sign .. ")")
         print("  /hw drink - toggle the stop sign while the healer drinks, eats or cannibalizes (" .. (db.drink and "on" or "off") .. ")")
-        print("  /hw flash - toggle the " .. ALARM_SECONDS .. "-second red flash when the sign turns red (" .. (db.flash and "on" or "off") .. ")")
-        print("  /hw sound - toggle the green sound (" .. (db.sound and "on" or "off") .. ")")
+        print("  /hw flash - toggle the " .. ALARM_SECONDS .. "-second red flash and warning sound when the sign turns red (" .. (db.flash and "on" or "off") .. ")")
+        print("  /hw sound - toggle the sounds for red and green (" .. (db.sound and "on" or "off") .. ")")
         print("  /hw reset - defaults")
     end
 end
