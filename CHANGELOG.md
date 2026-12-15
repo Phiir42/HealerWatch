@@ -2,8 +2,8 @@
 
 ## 1.3.0
 
-- In a dungeon, the whole window flashes red while the sign is red because the healer is low on mana. It does not flash for range, drinking alone, death or being offline. `/hw flash` turns it off, and `/hw test` shows it.
-- The flash keeps working in combat, where it shows below the low mark. Out of combat it also keeps flashing while you wait for the healer to get back to the ready mark.
+- Whenever the sign turns from green to red, for any reason (low mana, drinking, too far, dead, offline), the whole window flashes red for 5 seconds. `/hw flash` turns it off, and `/hw test` shows it.
+- In combat inside instances the game hides mana and range, so a change in those cannot start the flash during the fight. If the sign is still red when the fight ends, the flash starts then.
 
 ## 1.2.2
 
