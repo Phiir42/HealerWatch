@@ -18,11 +18,12 @@
 -- racial Cannibalize, since pulling then means they start the fight before
 -- they have finished recovering.
 --
--- Whenever the sign goes from green to red, or is first seen red, the whole
--- window flashes red for a few seconds. That needs the addon to know the
--- state, so a change in secret mana or range cannot start it; if the healer
--- runs low mid-fight and is still low when the values are readable again, it
--- starts then.
+-- Whenever the sign goes from green to red, or is first seen red, or the
+-- healer starts drinking, eating or cannibalizing, red beams flash around the
+-- sign for a few seconds with a warning sound. That needs the addon to know
+-- the state, so a change in secret mana or range cannot start it; if the
+-- sign is red when the values are readable again after a fight, it starts
+-- then, after every fight.
 
 local ADDON = ...
 local TEX = "Interface\\AddOns\\" .. ADDON .. "\\"
@@ -45,9 +46,15 @@ local healerUnit
 local testState          -- nil | "bad" | "good"
 local manaLatched = false -- readable mode: went low, waiting to reach "ready"
 local lastGood            -- true / false / nil (nil = unknown, e.g. secret values)
-local lastKnownGood       -- like lastGood, but kept through unknown stretches
+local lastKnownGood       -- like lastGood, but kept through short unknown stretches
 local alarmUntil = 0      -- GetTime() at which the red flash ends
 local ALARM_SECONDS = 5
+local lastDrinking        -- recovering label seen last update, or nil/false
+local unknownSince        -- GetTime() when the state became unreadable
+-- An unreadable stretch at least this long (a fight) lets the red flash start
+-- again afterwards; shorter blips do not, so a flickering value cannot
+-- repeat the warning sound.
+local UNKNOWN_REARM = 3
 local okCurve, lowCurve
 
 local issecret = issecretvalue or function() return false end
@@ -242,24 +249,38 @@ local function Render(name, manaText, okAlpha, lowAlpha, inRange, distText, dist
     end
     lastGood = good
 
-    -- Red flash: starts when it turns red after being green or never known
-    -- (so a sign that is already red at login, /reload or with a new healer
-    -- flashes too). It is measured against the last state the addon could
-    -- read, so unknown stretches are skipped over. It ends after ALARM_SECONDS
-    -- or as soon as it is known to be green. Going unknown mid-flash (a pull
-    -- right after) lets it run out: it could not start again afterwards.
-    if good == false then
-        if lastKnownGood ~= false then
-            alarmUntil = GetTime() + ALARM_SECONDS
-            if db.flash and db.sound and SOUNDKIT and SOUNDKIT.RAID_WARNING then
-                PlaySound(SOUNDKIT.RAID_WARNING, "Master")
-            end
+    -- Red flash: starts when
+    --   * it turns red after being green or never known (so a sign that is
+    --     already red at login, /reload or with a new healer flashes too);
+    --   * it is red after a stretch the addon could not read (a fight in an
+    --     instance), so a healer who is still low after each fight sets it
+    --     off each time, not only the first;
+    --   * the healer starts drinking, eating or cannibalizing, even if the
+    --     sign was already red for low mana.
+    -- It ends after ALARM_SECONDS or as soon as it is known to be green.
+    -- Going unknown mid-flash (a pull right after) lets it run out.
+    local now = GetTime()
+    if good == nil then
+        unknownSince = unknownSince or now
+    else
+        if unknownSince and now - unknownSince >= UNKNOWN_REARM then
+            lastKnownGood = nil
+        end
+        unknownSince = nil
+    end
+    local startAlarm = (good == false and lastKnownGood ~= false)
+        or (drinking and not lastDrinking)
+    lastDrinking = drinking
+    if startAlarm then
+        alarmUntil = now + ALARM_SECONDS
+        if db.flash and db.sound and SOUNDKIT and SOUNDKIT.RAID_WARNING then
+            PlaySound(SOUNDKIT.RAID_WARNING, "Master")
         end
     elseif good == true then
         alarmUntil = 0
     end
     if good ~= nil then lastKnownGood = good end
-    if db.flash and GetTime() < alarmUntil then
+    if db.flash and now < alarmUntil then
         alarm:Show()
         if not alarmAnim:IsPlaying() then alarmAnim:Play() end
     elseif alarm:IsShown() then
@@ -537,7 +558,7 @@ local function Refresh()
     if newUnit ~= healerUnit then
         healerUnit = newUnit
         manaLatched = false
-        lastGood, lastKnownGood, alarmUntil = nil, nil, 0
+        lastGood, lastKnownGood, alarmUntil, lastDrinking, unknownSince = nil, nil, 0, nil, nil
     end
     if not IsInGroup() then
         hinted = false
@@ -604,7 +625,7 @@ end)
 local testGen = 0
 local function StopTest()
     testState = nil
-    lastGood, lastKnownGood, alarmUntil = nil, nil, 0
+    lastGood, lastKnownGood, alarmUntil, lastDrinking, unknownSince = nil, nil, 0, nil, nil
     Refresh()
 end
 
@@ -621,7 +642,7 @@ SlashCmdList.HEALERWATCH = function(input)
             Msg("test: red (flashing) for " .. ALARM_SECONDS .. " seconds, then green. Type /hw test again to end.")
             testState = "bad"
             -- Start from unknown, so the red test sign sets off the flash.
-            lastGood, lastKnownGood, alarmUntil = nil, nil, 0
+            lastGood, lastKnownGood, alarmUntil, lastDrinking, unknownSince = nil, nil, 0, nil, nil
             testGen = testGen + 1
             local gen = testGen
             Refresh()
@@ -700,7 +721,7 @@ SlashCmdList.HEALERWATCH = function(input)
         print("  /hw scale <0.5-3> - size of the whole window (now " .. db.scale .. ")")
         print("  /hw sign <0.5-3> - size of the sign only (now " .. db.sign .. ")")
         print("  /hw drink - toggle the stop sign while the healer drinks, eats or cannibalizes (" .. (db.drink and "on" or "off") .. ")")
-        print("  /hw flash - toggle the " .. ALARM_SECONDS .. "-second red flash and warning sound when the sign turns red (" .. (db.flash and "on" or "off") .. ")")
+        print("  /hw flash - toggle the " .. ALARM_SECONDS .. "-second red flash and warning sound when the sign turns red or the healer starts drinking (" .. (db.flash and "on" or "off") .. ")")
         print("  /hw sound - toggle the sounds for red and green (" .. (db.sound and "on" or "off") .. ")")
         print("  /hw reset - defaults")
     end

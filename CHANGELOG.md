@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.3.3
+
+- The red flash and warning sound go off when the healer starts drinking, eating or using Cannibalize, even if the sign was already red for low mana. Before, a healer who sat down because they were low never set it off.
+- The red flash goes off after every fight in which the healer ends up low, not only the first. Before, once it had gone off, it stayed quiet until the addon had seen the sign green again, which a healer who stayed below the ready mark between pulls never showed.
+
 ## 1.3.2
 
 - The red flash is just the red beams around the sign now, without the red box over the window, and it plays the raid warning sound when it starts. `/hw flash` turns off both.

@@ -5,7 +5,7 @@
 A small WoW Forever addon for tanks and anyone else who pulls. It shows your healer's mana and distance, and tells you at a glance whether to keep going:
 
 - **Red stop sign** when the healer is low on mana, drinking, eating, using Cannibalize, too far away, dead or offline.
-- **Flashing red beams** for 5 seconds, with a warning sound, when the healer's mana, drinking, death or going offline turns the sign red, or when it is already red as you log in, reload or start watching a new healer. Going out of range turns the sign red without the flash: the game hides range from addons, so the addon cannot see that change.
+- **Flashing red beams** for 5 seconds, with a warning sound, when the healer's mana, drinking, death or going offline turns the sign red, when the healer starts drinking, eating or using Cannibalize (even if the sign was already red), or when it is already red as you log in, reload or start watching a new healer. Going out of range turns the sign red without the flash: the game hides range from addons, so the addon cannot see that change.
 - **Green check** when mana and range are both fine, with a flash and a ready-check sound when it turns green. Because range is hidden, the sound plays when the healer's mana is ready again even if they are still too far; the sign stays red until they are back in range.
 
 After the healer drops below the low mark (50% by default), the sign stays red until they have drunk back up to the ready mark (80% by default).
@@ -46,7 +46,7 @@ By hand: download the zip from the latest release and extract the `HealerWatch` 
 In combat inside instances the game hides other players' exact mana and range from addons. The sign still switches between red and green there, but:
 
 - distance shows as "In range" or "TOO FAR" (about 40 yards) instead of exact yards, and `/hw range` has no effect;
-- the red and green flashes, the sounds and the wait-until-ready rule only work while the game lets the addon read the numbers. If low mana turns the sign red during a fight and it is still red when the fight ends, the red flash starts then;
+- the red and green flashes, the sounds and the wait-until-ready rule only work while the game lets the addon read the numbers. If the sign is red when a fight ends, the red flash starts then, after every fight;
 - the drinking, eating and Cannibalize warning only works while the game lets the addon see the healer's buffs (all three are out of combat, so this is normally the case).
 
 In a raid it watches the first healer it finds.
