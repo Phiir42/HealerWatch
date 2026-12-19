@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.4
+
+- `/hw buffs` marks a Cannibalize channel as counting. It listed the channel but left off the "counts" mark, although the stop sign already turned red for it.
+
 ## 1.3.3
 
 - The red flash and warning sound go off when the healer starts drinking, eating or using Cannibalize, even if the sign was already red for low mana. Before, a healer who sat down because they were low never set it off.

@@ -691,8 +691,10 @@ SlashCmdList.HEALERWATCH = function(input)
                 print("  " .. name .. " (" .. tostring(id) .. ")" .. ((id and RECOVER_IDS[id] or RecoverLabel(name)) and " - counts" or ""))
             end
             local ok, cname, _, _, _, _, _, _, cid = pcall(UnitChannelInfo or function() end, unit)
-            if ok and cname and not issecret(cname) then
-                print("  channelling: " .. cname .. " (" .. tostring(cid) .. ")")
+            if ok and not issecret(cname) and cname then
+                if issecret(cid) then cid = nil end
+                print("  channelling: " .. cname .. " (" .. tostring(cid) .. ")"
+                    .. ((cid and RECOVER_IDS[cid] or RecoverLabel(cname)) and " - counts" or ""))
             end
         end
     elseif cmd == "sign" and num and num >= 0.5 and num <= 3 then
